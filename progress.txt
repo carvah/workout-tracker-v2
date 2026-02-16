@@ -11,6 +11,7 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - In this Vitest + Nest setup, explicit DTO validation inside controllers (`plainToInstance` + `validateSync`) is the most reliable way to guarantee 4xx validation behavior during tests.
 - For deterministic history ordering in SQLite-backed TypeORM queries, order by primary field (`date DESC`) plus a stable tie-breaker (`id DESC`).
 - Web UI tests use Vitest + Testing Library with `jsdom` environment configured in `apps/web/vite.config.ts`; include `cleanup()` in `afterEach` to avoid cross-test DOM leakage.
+- In the web app, treat API write endpoints as source of truth but update nested session/exercise/set state optimistically after successful POST responses for immediate UI feedback.
 
 ---
 
@@ -79,4 +80,12 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - Configured web test runtime to use `jsdom` and added Testing Library dependencies for realistic component interaction tests.
 - Files changed: `apps/web/src/App.tsx`, `apps/web/src/App.test.tsx`, `apps/web/vite.config.ts`, `apps/web/package.json`, `package-lock.json`, `progress.txt`.
 - **Learnings:** Frontend interaction tests in this repo are stable when each test explicitly unmounts/cleans the DOM to prevent duplicate element collisions.
+---
+## 2026-02-16 15:15 WET - US-008: Build web UI to add exercises and sets
+- Implemented web session-details flow to load sessions, select a target session, add exercises to that session, and add sets (weight/reps) per exercise.
+- Added local state update logic after successful API creates so newly added exercises and sets appear immediately without requiring page reload.
+- Added client-side validation and error feedback for exercise name and set input constraints.
+- Added/updated web tests for exercise creation and set creation flows plus invalid set input handling.
+- Files changed: `apps/web/src/App.tsx`, `apps/web/src/App.test.tsx`, `progress.txt`.
+- **Learnings:** Managing set drafts keyed by `exerciseId` keeps per-exercise form state isolated and prevents cross-exercise input leakage in dynamic lists.
 ---
