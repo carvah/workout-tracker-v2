@@ -39,6 +39,12 @@ This starts:
 
 - `API_HOST` (default: `0.0.0.0`)
 - `API_PORT` (default: `3000`)
+- `SQLITE_DB_PATH` (default: `apps/api/data/workout-tracker.sqlite` when running from repo root)
+
+On startup, the API uses TypeORM `synchronize: true` to create/update the SQLite schema for:
+- `workout_session`
+- `workout_exercise`
+- `exercise_set`
 
 ## Quality checks
 

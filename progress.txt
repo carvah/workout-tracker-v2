@@ -7,6 +7,7 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - Monorepo uses npm workspaces with apps under `apps/*` and root scripts orchestrating workspace tasks.
 - Root-level `npm run test` always runs `tests/workspace-scaffold.test.mjs` to validate scaffold expectations.
 - API runtime binding defaults are centralized in `apps/api/src/main.ts` via `API_HOST` / `API_PORT` constants.
+- API persistence uses TypeORM + SQLite with schema sync (`synchronize: true`) configured in `apps/api/src/database/database.module.ts` and DB path override via `SQLITE_DB_PATH`.
 
 ---
 
@@ -18,4 +19,16 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - Updated README with setup, run, env vars, and quality-check instructions including LAN/Tailscale-friendly host binding.
 - Files changed: root `package.json`, `.gitignore`, `README.md`, `progress.txt`, `tests/workspace-scaffold.test.mjs`, all files under `apps/web/*`, all files under `apps/api/*`.
 - **Learnings:** Running `npm run dev` at root reliably starts both services via `concurrently`; app-level tests should exist in each workspace to avoid `vitest` “No test files found”.
+---
+## 2026-02-16 13:46 WET - US-002: Add SQLite persistence layer and workout domain schema in API
+- Added NestJS database module using TypeORM + SQLite file storage, including configurable `SQLITE_DB_PATH` and auto-created DB directory.
+- Implemented workout domain entities with required schema and relationships:
+  - `workout_session` (`date`, `duration`, `notes`)
+  - `workout_exercise` (linked to session with cascade delete)
+  - `exercise_set` (`weight`, `reps`, linked to exercise with cascade delete)
+- Wired `DatabaseModule` into `AppModule` so schema sync runs at startup.
+- Added integration test (`apps/api/src/database/database.spec.ts`) validating table creation and persistence across DataSource restart.
+- Updated README with SQLite env var and schema sync behavior.
+- Files changed: `apps/api/src/database/*`, `apps/api/src/workouts/entities/*`, `apps/api/src/app.module.ts`, `apps/api/package.json`, `package-lock.json`, `README.md`, `progress.txt`.
+- **Learnings:** Using `join(__dirname, '..', '..', 'data', 'workout-tracker.sqlite')` keeps SQLite default path stable for both ts-node dev and compiled dist runs.
 ---
