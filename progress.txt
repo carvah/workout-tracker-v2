@@ -12,6 +12,7 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - For deterministic history ordering in SQLite-backed TypeORM queries, order by primary field (`date DESC`) plus a stable tie-breaker (`id DESC`).
 - Web UI tests use Vitest + Testing Library with `jsdom` environment configured in `apps/web/vite.config.ts`; include `cleanup()` in `afterEach` to avoid cross-test DOM leakage.
 - In the web app, treat API write endpoints as source of truth but update nested session/exercise/set state optimistically after successful POST responses for immediate UI feedback.
+- Keep fetched sessions as the single source of truth in React state and derive selected entities with `useMemo` to power both edit forms and history views without duplicated state.
 
 ---
 
@@ -88,4 +89,12 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - Added/updated web tests for exercise creation and set creation flows plus invalid set input handling.
 - Files changed: `apps/web/src/App.tsx`, `apps/web/src/App.test.tsx`, `progress.txt`.
 - **Learnings:** Managing set drafts keyed by `exerciseId` keeps per-exercise form state isolated and prevents cross-exercise input leakage in dynamic lists.
+---
+## 2026-02-16 15:35 WET - US-009: Build web history view and exercise detail with last 5 performances
+- Implemented a dedicated workout history section in the web app that renders sessions newest-first from the history API and includes empty-state handling when no history exists.
+- Added exercise detail UI flow: selecting an exercise from history fetches `/workouts/sessions/exercises/:exerciseName` and displays up to the last 5 performances, including handling for no performance data.
+- Preserved existing create-session/add-exercise/add-set flows while reusing shared session state for both session-details and history/detail screens.
+- Added/updated web tests to verify newest-first rendering, last-5 display behavior, and fewer-than-5/empty-state behavior.
+- Files changed: `apps/web/src/App.tsx`, `apps/web/src/App.test.tsx`, `progress.txt`.
+- **Learnings:** For this app, keeping one fetched sessions state and layering read-only history/detail views on top minimizes sync bugs between form workflows and browsing workflows.
 ---

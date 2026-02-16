@@ -30,6 +30,20 @@ type WorkoutSession = {
   exercises: WorkoutExercise[];
 };
 
+type ExercisePerformance = {
+  setId: string;
+  sessionId: string;
+  sessionDate: string;
+  exerciseId: string;
+  weight: number;
+  reps: number;
+};
+
+type ExerciseDetailResponse = {
+  exerciseName: string;
+  performances: ExercisePerformance[];
+};
+
 type CreatedExerciseResponse = {
   id: string;
   name: string;
@@ -99,6 +113,11 @@ export function App() {
   const [setErrorsByExercise, setSetErrorsByExercise] = useState<Record<string, string>>({});
   const [setDrafts, setSetDrafts] = useState<Record<string, SetDraftValues>>({});
 
+  const [selectedExerciseName, setSelectedExerciseName] = useState<string>('');
+  const [exerciseDetail, setExerciseDetail] = useState<ExerciseDetailResponse | null>(null);
+  const [exerciseDetailError, setExerciseDetailError] = useState<string | null>(null);
+  const [isExerciseDetailLoading, setIsExerciseDetailLoading] = useState(false);
+
   const hasValidationErrors = useMemo(() => Object.keys(errors).length > 0, [errors]);
 
   const selectedSession = useMemo(
@@ -124,6 +143,30 @@ export function App() {
 
     void loadSessions();
   }, []);
+
+  async function handleSelectExercise(exercise: WorkoutExercise) {
+    setSelectedExerciseName(exercise.name);
+    setExerciseDetailError(null);
+    setExerciseDetail(null);
+    setIsExerciseDetailLoading(true);
+
+    try {
+      const response = await fetch(
+        `${apiBaseUrl}/workouts/sessions/exercises/${encodeURIComponent(exercise.name)}`
+      );
+
+      if (!response.ok) {
+        throw new Error('Unable to load exercise details');
+      }
+
+      const payload = (await response.json()) as ExerciseDetailResponse;
+      setExerciseDetail(payload);
+    } catch {
+      setExerciseDetailError('Failed to load exercise performance history.');
+    } finally {
+      setIsExerciseDetailLoading(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -351,11 +394,65 @@ export function App() {
       </section>
 
       <section>
-        <h2>Session details</h2>
+        <h2>Workout history</h2>
 
         {sessionError ? <p role="alert">{sessionError}</p> : null}
 
-        {sessions.length === 0 ? <p>No sessions yet.</p> : null}
+        {sessions.length === 0 ? <p>No workout history yet.</p> : null}
+
+        {sessions.length > 0 ? (
+          <ul>
+            {sessions.map((session) => (
+              <li key={session.id}>
+                <p>
+                  {formatSessionDate(session.date)} · {session.duration} min
+                </p>
+                {session.notes ? <p>{session.notes}</p> : null}
+
+                {session.exercises.length > 0 ? (
+                  <ul>
+                    {session.exercises.map((exercise) => (
+                      <li key={exercise.id}>
+                        <button type="button" onClick={() => void handleSelectExercise(exercise)}>
+                          View {exercise.name} performance
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No exercises in this workout.</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      <section>
+        <h2>Exercise detail</h2>
+
+        {selectedExerciseName ? <p>Selected exercise: {selectedExerciseName}</p> : null}
+        {!selectedExerciseName ? <p>Select an exercise from history to view performance.</p> : null}
+        {isExerciseDetailLoading ? <p>Loading exercise detail...</p> : null}
+        {exerciseDetailError ? <p role="alert">{exerciseDetailError}</p> : null}
+
+        {!isExerciseDetailLoading && !exerciseDetailError && exerciseDetail ? (
+          exerciseDetail.performances.length > 0 ? (
+            <ul>
+              {exerciseDetail.performances.map((performance, index) => (
+                <li key={performance.setId}>
+                  {index + 1}. {formatSessionDate(performance.sessionDate)} · {performance.weight} kg × {performance.reps}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No performance data yet.</p>
+          )
+        ) : null}
+      </section>
+
+      <section>
+        <h2>Session details</h2>
 
         {sessions.length > 0 ? (
           <label>
