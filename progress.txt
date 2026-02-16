@@ -10,6 +10,7 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - API persistence uses TypeORM + SQLite with schema sync (`synchronize: true`) configured in `apps/api/src/database/database.module.ts` and DB path override via `SQLITE_DB_PATH`.
 - In this Vitest + Nest setup, explicit DTO validation inside controllers (`plainToInstance` + `validateSync`) is the most reliable way to guarantee 4xx validation behavior during tests.
 - For deterministic history ordering in SQLite-backed TypeORM queries, order by primary field (`date DESC`) plus a stable tie-breaker (`id DESC`).
+- Web UI tests use Vitest + Testing Library with `jsdom` environment configured in `apps/web/vite.config.ts`; include `cleanup()` in `afterEach` to avoid cross-test DOM leakage.
 
 ---
 
@@ -69,4 +70,13 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - Expanded API integration tests to validate history ordering behavior, exact last-5 behavior, and fewer-than-5 behavior.
 - Files changed: `apps/api/src/workouts/workouts.service.ts`, `apps/api/src/workouts/workouts.controller.ts`, `apps/api/src/workouts/workouts.controller.spec.ts`, `progress.txt`.
 - **Learnings:** Using TypeORM query builder with explicit joins and ordered limits is the cleanest way to implement cross-entity "last N" performance queries in SQLite.
+---
+## 2026-02-16 14:59 WET - US-007: Build web UI to create workout sessions
+- Implemented React create-session form in `apps/web/src/App.tsx` with inputs for date, duration, and notes, including submit button and in-form status feedback.
+- Added client-side validation for required date, required positive integer duration, and notes length constraints via reusable `validateWorkoutSessionForm` helper.
+- Integrated form submission with API `POST /workouts/sessions`, handling loading state, success state (created session feedback), and error state when API request fails.
+- Replaced web scaffold test with behavior-focused tests validating invalid input errors, successful API submission flow, and API failure feedback.
+- Configured web test runtime to use `jsdom` and added Testing Library dependencies for realistic component interaction tests.
+- Files changed: `apps/web/src/App.tsx`, `apps/web/src/App.test.tsx`, `apps/web/vite.config.ts`, `apps/web/package.json`, `package-lock.json`, `progress.txt`.
+- **Learnings:** Frontend interaction tests in this repo are stable when each test explicitly unmounts/cleans the DOM to prevent duplicate element collisions.
 ---
