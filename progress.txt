@@ -45,3 +45,11 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - Files changed: `apps/api/src/workouts/*`, `apps/api/src/app.module.ts`, `apps/api/src/main.ts`, `package-lock.json`, `apps/api/package.json`, `progress.txt`.
 - **Learnings:** constructor injection can be made robust in tests with explicit `@Inject(...)` tokens; persistence-across-restart tests are easiest with temp SQLite file + two app boots.
 ---
+## 2026-02-16 14:23 WET - US-004: Implement API endpoint to add exercises to a workout session
+- Implemented `POST /workouts/sessions/:sessionId/exercises` with DTO validation (`name` required string) and created exercise persistence linked to the target workout session.
+- Added explicit session existence check in service; missing sessions now return `404 Not Found`.
+- Returned created exercise payload with parent reference (`workoutSessionId`) to make linkage explicit for clients.
+- Expanded API integration tests to cover successful add-exercise flow and 404 behavior for unknown session IDs.
+- Files changed: `apps/api/src/workouts/dto/create-workout-exercise.dto.ts`, `apps/api/src/workouts/workouts.controller.ts`, `apps/api/src/workouts/workouts.service.ts`, `apps/api/src/workouts/workouts.module.ts`, `apps/api/src/workouts/workouts.controller.spec.ts`, `progress.txt`.
+- **Learnings:** Reusing controller-level `plainToInstance + validateSync` keeps validation behavior deterministic alongside existing session endpoints.
+---

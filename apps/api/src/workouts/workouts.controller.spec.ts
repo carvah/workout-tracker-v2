@@ -92,4 +92,56 @@ describe('Workout sessions API', () => {
 
     await app.close();
   });
+
+  it('adds exercise to an existing workout session', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'workout-api-'));
+    createdTmpDirs.push(tempDir);
+    const dbPath = join(tempDir, 'sessions.sqlite');
+
+    const app = await createApp(dbPath);
+
+    const createSession = await request(app.getHttpServer())
+      .post('/workouts/sessions')
+      .send({ date: '2026-02-16T10:00:00.000Z', duration: 60, notes: 'Upper body' })
+      .expect(201);
+
+    const addExercise = await request(app.getHttpServer())
+      .post(`/workouts/sessions/${createSession.body.id}/exercises`)
+      .send({ name: 'Bench Press' })
+      .expect(201);
+
+    expect(addExercise.body).toMatchObject({
+      id: expect.any(String),
+      name: 'Bench Press',
+      workoutSessionId: createSession.body.id
+    });
+
+    const listSessions = await request(app.getHttpServer()).get('/workouts/sessions').expect(200);
+    expect(listSessions.body[0].id).toBe(createSession.body.id);
+    expect(listSessions.body[0].exercises).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: addExercise.body.id,
+          name: 'Bench Press'
+        })
+      ])
+    );
+
+    await app.close();
+  });
+
+  it('returns 404 when adding exercise to a missing session', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'workout-api-'));
+    createdTmpDirs.push(tempDir);
+    const dbPath = join(tempDir, 'sessions.sqlite');
+
+    const app = await createApp(dbPath);
+
+    await request(app.getHttpServer())
+      .post('/workouts/sessions/non-existent-session/exercises')
+      .send({ name: 'Squat' })
+      .expect(404);
+
+    await app.close();
+  });
 });
