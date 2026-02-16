@@ -98,3 +98,15 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - Files changed: `apps/web/src/App.tsx`, `apps/web/src/App.test.tsx`, `progress.txt`.
 - **Learnings:** For this app, keeping one fetched sessions state and layering read-only history/detail views on top minimizes sync bugs between form workflows and browsing workflows.
 ---
+## 2026-02-16 23:36 WET - Story 1.0: Database schema - User profile and bodyweight tracking
+- Created UserProfile entity with id, heightCm, age, gender, activityLevel, createdAt, updatedAt fields
+- Created BodyweightEntry entity with id, userId, weightKg, date, notes, createdAt fields
+- Configured TypeORM relations: UserProfile has OneToMany BodyweightEntry, BodyweightEntry has ManyToOne UserProfile with CASCADE delete
+- Updated DatabaseModule to include both new entities in the schema
+- Created comprehensive unit tests in `apps/api/src/users/users.spec.ts` covering table creation, field persistence, nullable fields, linked entries, and data persistence across restarts
+- Updated existing database.spec.ts to verify all 5 tables are created
+- All tests pass (18 API tests, 5 web tests, 3 scaffold tests)
+- Typecheck and build pass
+- Files changed: `apps/api/src/users/entities/*`, `apps/api/src/users/users.spec.ts`, `apps/api/src/database/database.module.ts`, `apps/api/src/database/database.spec.ts`
+- **Learnings:** TypeORM CreateDateColumn/UpdateDateColumn automatically manage timestamps; entity relations defined with cascade options prepare for automatic cleanup behavior
+---
