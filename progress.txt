@@ -8,6 +8,7 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - Root-level `npm run test` always runs `tests/workspace-scaffold.test.mjs` to validate scaffold expectations.
 - API runtime binding defaults are centralized in `apps/api/src/main.ts` via `API_HOST` / `API_PORT` constants.
 - API persistence uses TypeORM + SQLite with schema sync (`synchronize: true`) configured in `apps/api/src/database/database.module.ts` and DB path override via `SQLITE_DB_PATH`.
+- In this Vitest + Nest setup, explicit DTO validation inside controllers (`plainToInstance` + `validateSync`) is the most reliable way to guarantee 4xx validation behavior during tests.
 
 ---
 
@@ -31,4 +32,16 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - Updated README with SQLite env var and schema sync behavior.
 - Files changed: `apps/api/src/database/*`, `apps/api/src/workouts/entities/*`, `apps/api/src/app.module.ts`, `apps/api/package.json`, `package-lock.json`, `README.md`, `progress.txt`.
 - **Learnings:** Using `join(__dirname, '..', '..', 'data', 'workout-tracker.sqlite')` keeps SQLite default path stable for both ts-node dev and compiled dist runs.
+---
+## 2026-02-16 14:xx WET - US-003: Implement API endpoint to create workout sessions
+- Implemented workout sessions API endpoint `POST /workouts/sessions` with DTO validation for `date`, `duration`, and `notes`, returning persisted session with generated ID.
+- Added manual request validation path with clear 400 validation messages for invalid payloads.
+- Added `GET /workouts/sessions` listing endpoint (date DESC) to validate persisted retrieval and support session history usage.
+- Added integration tests covering:
+  - successful session creation
+  - persistence across app restart using the same SQLite file
+  - invalid payload rejection with validation detail messages
+- Added workouts module/service/controller wiring and imported module into app.
+- Files changed: `apps/api/src/workouts/*`, `apps/api/src/app.module.ts`, `apps/api/src/main.ts`, `package-lock.json`, `apps/api/package.json`, `progress.txt`.
+- **Learnings:** constructor injection can be made robust in tests with explicit `@Inject(...)` tokens; persistence-across-restart tests are easiest with temp SQLite file + two app boots.
 ---

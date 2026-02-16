@@ -1,11 +1,17 @@
-import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { randomUUID } from 'node:crypto';
+import { BeforeInsert, Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryColumn } from 'typeorm';
 import { ExerciseSetEntity } from './exercise-set.entity';
 import { WorkoutSessionEntity } from './workout-session.entity';
 
 @Entity({ name: 'workout_exercise' })
 export class WorkoutExerciseEntity {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryColumn({ type: 'text' })
   id!: string;
+
+  @BeforeInsert()
+  assignId() {
+    this.id = this.id ?? randomUUID();
+  }
 
   @Column({ type: 'text' })
   name!: string;

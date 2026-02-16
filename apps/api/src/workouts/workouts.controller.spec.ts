@@ -1,0 +1,95 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { INestApplication } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import request from 'supertest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+async function createApp(sqlitePath: string): Promise<INestApplication> {
+  process.env.SQLITE_DB_PATH = sqlitePath;
+  vi.resetModules();
+  const { AppModule } = await import('../app.module');
+
+  const app = await NestFactory.create(AppModule, { logger: false });
+  app.useGlobalPipes(
+    new (await import('@nestjs/common')).ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true
+    })
+  );
+  await app.init();
+  return app;
+}
+
+describe('Workout sessions API', () => {
+  const createdTmpDirs: string[] = [];
+
+  afterEach(() => {
+    delete process.env.SQLITE_DB_PATH;
+    for (const dir of createdTmpDirs.splice(0)) {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('creates workout session and persists it across app restart', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'workout-api-'));
+    createdTmpDirs.push(tempDir);
+    const dbPath = join(tempDir, 'sessions.sqlite');
+
+    const app1 = await createApp(dbPath);
+
+    const createResponse = await request(app1.getHttpServer())
+      .post('/workouts/sessions')
+      .send({ date: '2026-02-16T09:30:00.000Z', duration: 50, notes: 'Leg day' })
+      .expect(201);
+
+    expect(createResponse.body).toMatchObject({
+      id: expect.any(String),
+      duration: 50,
+      notes: 'Leg day'
+    });
+
+    await app1.close();
+
+    const app2 = await createApp(dbPath);
+
+    const listResponse = await request(app2.getHttpServer())
+      .get('/workouts/sessions')
+      .expect(200);
+
+    expect(Array.isArray(listResponse.body)).toBe(true);
+    expect(listResponse.body).toHaveLength(1);
+    expect(listResponse.body[0]).toMatchObject({
+      id: createResponse.body.id,
+      duration: 50,
+      notes: 'Leg day'
+    });
+
+    await app2.close();
+  });
+
+  it('returns 400 validation details for invalid payload', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'workout-api-'));
+    createdTmpDirs.push(tempDir);
+    const dbPath = join(tempDir, 'sessions.sqlite');
+
+    const app = await createApp(dbPath);
+
+    const response = await request(app.getHttpServer())
+      .post('/workouts/sessions')
+      .send({ date: 'invalid-date', duration: 0, notes: 42 })
+      .expect(400);
+
+    expect(response.body.message).toEqual(
+      expect.arrayContaining([
+        'date must be a valid ISO 8601 date string',
+        'duration must be at least 1 minute',
+        'notes must be a string'
+      ])
+    );
+
+    await app.close();
+  });
+});
