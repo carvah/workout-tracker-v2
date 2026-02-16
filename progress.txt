@@ -9,6 +9,7 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - API runtime binding defaults are centralized in `apps/api/src/main.ts` via `API_HOST` / `API_PORT` constants.
 - API persistence uses TypeORM + SQLite with schema sync (`synchronize: true`) configured in `apps/api/src/database/database.module.ts` and DB path override via `SQLITE_DB_PATH`.
 - In this Vitest + Nest setup, explicit DTO validation inside controllers (`plainToInstance` + `validateSync`) is the most reliable way to guarantee 4xx validation behavior during tests.
+- For deterministic history ordering in SQLite-backed TypeORM queries, order by primary field (`date DESC`) plus a stable tie-breaker (`id DESC`).
 
 ---
 
@@ -60,4 +61,12 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - Added API integration tests covering success path, validation errors (400), and missing parent exercise (404).
 - Files changed: `apps/api/src/workouts/dto/create-exercise-set.dto.ts`, `apps/api/src/workouts/workouts.controller.ts`, `apps/api/src/workouts/workouts.service.ts`, `apps/api/src/workouts/workouts.module.ts`, `apps/api/src/workouts/workouts.controller.spec.ts`, `progress.txt`.
 - **Learnings:** Using `@Type(() => Number)` on DTO numeric fields makes controller-level validation consistent when JSON payload numbers could arrive as strings.
+---
+## 2026-02-16 14:50 WET - US-006: Implement API history and exercise performance query endpoints
+- Updated workout history query to return explicit response shape with deterministic newest-first ordering (`date DESC`, tie-break `id DESC`).
+- Added `GET /workouts/sessions/exercises/:exerciseName` endpoint returning explicit exercise detail payload with last 5 performances sorted most-recent-first across sessions.
+- Implemented service-level query builder join across sets/exercises/sessions and `limit(5)` logic, while still returning all available performances when fewer than five exist.
+- Expanded API integration tests to validate history ordering behavior, exact last-5 behavior, and fewer-than-5 behavior.
+- Files changed: `apps/api/src/workouts/workouts.service.ts`, `apps/api/src/workouts/workouts.controller.ts`, `apps/api/src/workouts/workouts.controller.spec.ts`, `progress.txt`.
+- **Learnings:** Using TypeORM query builder with explicit joins and ordered limits is the cleanest way to implement cross-entity "last N" performance queries in SQLite.
 ---

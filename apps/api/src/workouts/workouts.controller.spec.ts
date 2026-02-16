@@ -232,4 +232,129 @@ describe('Workout sessions API', () => {
 
     await app.close();
   });
+
+  it('lists workout history newest-first with deterministic tie-breaker', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'workout-api-'));
+    createdTmpDirs.push(tempDir);
+    const dbPath = join(tempDir, 'sessions.sqlite');
+
+    const app = await createApp(dbPath);
+
+    const older = await request(app.getHttpServer())
+      .post('/workouts/sessions')
+      .send({ date: '2026-02-10T08:00:00.000Z', duration: 30, notes: 'Older' })
+      .expect(201);
+
+    const sameDateA = await request(app.getHttpServer())
+      .post('/workouts/sessions')
+      .send({ date: '2026-02-12T08:00:00.000Z', duration: 35, notes: 'Same date A' })
+      .expect(201);
+
+    const sameDateB = await request(app.getHttpServer())
+      .post('/workouts/sessions')
+      .send({ date: '2026-02-12T08:00:00.000Z', duration: 40, notes: 'Same date B' })
+      .expect(201);
+
+    const newest = await request(app.getHttpServer())
+      .post('/workouts/sessions')
+      .send({ date: '2026-02-15T08:00:00.000Z', duration: 45, notes: 'Newest' })
+      .expect(201);
+
+    const history = await request(app.getHttpServer()).get('/workouts/sessions').expect(200);
+
+    expect(history.body).toHaveLength(4);
+    expect(history.body[0].id).toBe(newest.body.id);
+    expect(history.body[3].id).toBe(older.body.id);
+
+    const sameDateIdsFromApi = history.body
+      .filter((session: { date: string }) => session.date === '2026-02-12T08:00:00.000Z')
+      .map((session: { id: string }) => session.id);
+
+    const expectedTieOrder = [sameDateA.body.id, sameDateB.body.id].sort((a, b) => b.localeCompare(a));
+    expect(sameDateIdsFromApi).toEqual(expectedTieOrder);
+
+    await app.close();
+  });
+
+  it('returns exactly last 5 performances for an exercise name in reverse-chronological order', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'workout-api-'));
+    createdTmpDirs.push(tempDir);
+    const dbPath = join(tempDir, 'sessions.sqlite');
+
+    const app = await createApp(dbPath);
+
+    const expectedInOrder: Array<{ weight: number; reps: number; date: string }> = [];
+
+    for (let day = 1; day <= 6; day += 1) {
+      const date = `2026-02-0${day}T07:00:00.000Z`;
+
+      const session = await request(app.getHttpServer())
+        .post('/workouts/sessions')
+        .send({ date, duration: 50, notes: `Push ${day}` })
+        .expect(201);
+
+      const exercise = await request(app.getHttpServer())
+        .post(`/workouts/sessions/${session.body.id}/exercises`)
+        .send({ name: 'Bench Press' })
+        .expect(201);
+
+      const set = await request(app.getHttpServer())
+        .post(`/workouts/sessions/exercises/${exercise.body.id}/sets`)
+        .send({ weight: 60 + day, reps: 10 - day })
+        .expect(201);
+
+      expect(set.body.id).toEqual(expect.any(String));
+      expectedInOrder.unshift({ weight: 60 + day, reps: 10 - day, date });
+    }
+
+    const detail = await request(app.getHttpServer())
+      .get('/workouts/sessions/exercises/Bench%20Press')
+      .expect(200);
+
+    expect(detail.body.exerciseName).toBe('Bench Press');
+    expect(detail.body.performances).toHaveLength(5);
+    expect(detail.body.performances.map((p: { weight: number }) => p.weight)).toEqual(
+      expectedInOrder.slice(0, 5).map((p) => p.weight)
+    );
+    expect(detail.body.performances.map((p: { reps: number }) => p.reps)).toEqual(
+      expectedInOrder.slice(0, 5).map((p) => p.reps)
+    );
+
+    await app.close();
+  });
+
+  it('returns all performances when fewer than 5 exist for an exercise', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'workout-api-'));
+    createdTmpDirs.push(tempDir);
+    const dbPath = join(tempDir, 'sessions.sqlite');
+
+    const app = await createApp(dbPath);
+
+    const session = await request(app.getHttpServer())
+      .post('/workouts/sessions')
+      .send({ date: '2026-02-16T12:00:00.000Z', duration: 55, notes: 'Legs' })
+      .expect(201);
+
+    const exercise = await request(app.getHttpServer())
+      .post(`/workouts/sessions/${session.body.id}/exercises`)
+      .send({ name: 'Squat' })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post(`/workouts/sessions/exercises/${exercise.body.id}/sets`)
+      .send({ weight: 90, reps: 5 })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post(`/workouts/sessions/exercises/${exercise.body.id}/sets`)
+      .send({ weight: 95, reps: 4 })
+      .expect(201);
+
+    const detail = await request(app.getHttpServer()).get('/workouts/sessions/exercises/Squat').expect(200);
+
+    expect(detail.body.exerciseName).toBe('Squat');
+    expect(detail.body.performances).toHaveLength(2);
+
+    await app.close();
+  });
 });

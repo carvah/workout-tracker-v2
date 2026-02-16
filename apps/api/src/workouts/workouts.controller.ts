@@ -14,7 +14,7 @@ import { validateSync } from 'class-validator';
 import { CreateExerciseSetDto } from './dto/create-exercise-set.dto';
 import { CreateWorkoutExerciseDto } from './dto/create-workout-exercise.dto';
 import { CreateWorkoutSessionDto } from './dto/create-workout-session.dto';
-import { WorkoutsService } from './workouts.service';
+import { ExerciseDetailResponse, WorkoutSessionHistoryItem, WorkoutsService } from './workouts.service';
 
 @Controller('workouts/sessions')
 export class WorkoutsController {
@@ -36,8 +36,14 @@ export class WorkoutsController {
 
   @Get()
   @HttpCode(HttpStatus.OK)
-  listSessions() {
+  listSessions(): Promise<WorkoutSessionHistoryItem[]> {
     return this.workoutsService.listSessions();
+  }
+
+  @Get('exercises/:exerciseName')
+  @HttpCode(HttpStatus.OK)
+  getExerciseDetail(@Param('exerciseName') exerciseName: string): Promise<ExerciseDetailResponse> {
+    return this.workoutsService.getExerciseDetail(exerciseName);
   }
 
   @Post(':sessionId/exercises')
