@@ -53,3 +53,11 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - Files changed: `apps/api/src/workouts/dto/create-workout-exercise.dto.ts`, `apps/api/src/workouts/workouts.controller.ts`, `apps/api/src/workouts/workouts.service.ts`, `apps/api/src/workouts/workouts.module.ts`, `apps/api/src/workouts/workouts.controller.spec.ts`, `progress.txt`.
 - **Learnings:** Reusing controller-level `plainToInstance + validateSync` keeps validation behavior deterministic alongside existing session endpoints.
 ---
+## 2026-02-16 14:35 WET - US-005: Implement API endpoint to add sets to an exercise
+- Implemented `POST /workouts/sessions/exercises/:exerciseId/sets` with DTO validation for numeric constraints on `weight` and `reps`.
+- Added service logic to create `exercise_set` records linked to `workout_exercise`, including explicit `404 Not Found` handling when exercise ID does not exist.
+- Registered `ExerciseSetEntity` repository in workouts module to support set persistence.
+- Added API integration tests covering success path, validation errors (400), and missing parent exercise (404).
+- Files changed: `apps/api/src/workouts/dto/create-exercise-set.dto.ts`, `apps/api/src/workouts/workouts.controller.ts`, `apps/api/src/workouts/workouts.service.ts`, `apps/api/src/workouts/workouts.module.ts`, `apps/api/src/workouts/workouts.controller.spec.ts`, `progress.txt`.
+- **Learnings:** Using `@Type(() => Number)` on DTO numeric fields makes controller-level validation consistent when JSON payload numbers could arrive as strings.
+---

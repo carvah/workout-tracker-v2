@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
+import { CreateExerciseSetDto } from './dto/create-exercise-set.dto';
 import { CreateWorkoutExerciseDto } from './dto/create-workout-exercise.dto';
 import { CreateWorkoutSessionDto } from './dto/create-workout-session.dto';
 import { WorkoutsService } from './workouts.service';
@@ -51,5 +52,19 @@ export class WorkoutsController {
     }
 
     return this.workoutsService.addExerciseToSession(sessionId, dto);
+  }
+
+  @Post('exercises/:exerciseId/sets')
+  @HttpCode(HttpStatus.CREATED)
+  addSet(@Param('exerciseId') exerciseId: string, @Body() payload: unknown) {
+    const dto = plainToInstance(CreateExerciseSetDto, payload);
+    const errors = validateSync(dto, { whitelist: true, forbidNonWhitelisted: true });
+
+    if (errors.length > 0) {
+      const messages = errors.flatMap((error) => Object.values(error.constraints ?? {}));
+      throw new BadRequestException(messages);
+    }
+
+    return this.workoutsService.addSetToExercise(exerciseId, dto);
   }
 }

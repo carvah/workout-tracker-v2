@@ -1,8 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { CreateExerciseSetDto } from './dto/create-exercise-set.dto';
 import { CreateWorkoutExerciseDto } from './dto/create-workout-exercise.dto';
 import { CreateWorkoutSessionDto } from './dto/create-workout-session.dto';
+import { ExerciseSetEntity } from './entities/exercise-set.entity';
 import { WorkoutExerciseEntity } from './entities/workout-exercise.entity';
 import { WorkoutSessionEntity } from './entities/workout-session.entity';
 
@@ -12,7 +14,9 @@ export class WorkoutsService {
     @InjectRepository(WorkoutSessionEntity)
     private readonly workoutSessionRepository: Repository<WorkoutSessionEntity>,
     @InjectRepository(WorkoutExerciseEntity)
-    private readonly workoutExerciseRepository: Repository<WorkoutExerciseEntity>
+    private readonly workoutExerciseRepository: Repository<WorkoutExerciseEntity>,
+    @InjectRepository(ExerciseSetEntity)
+    private readonly exerciseSetRepository: Repository<ExerciseSetEntity>
   ) {}
 
   async createSession(dto: CreateWorkoutSessionDto): Promise<WorkoutSessionEntity> {
@@ -47,6 +51,29 @@ export class WorkoutsService {
       id: savedExercise.id,
       name: savedExercise.name,
       workoutSessionId: session.id
+    };
+  }
+
+  async addSetToExercise(exerciseId: string, dto: CreateExerciseSetDto) {
+    const exercise = await this.workoutExerciseRepository.findOne({ where: { id: exerciseId } });
+
+    if (!exercise) {
+      throw new NotFoundException(`Workout exercise ${exerciseId} not found`);
+    }
+
+    const exerciseSet = this.exerciseSetRepository.create({
+      weight: dto.weight,
+      reps: dto.reps,
+      workoutExercise: exercise
+    });
+
+    const savedSet = await this.exerciseSetRepository.save(exerciseSet);
+
+    return {
+      id: savedSet.id,
+      weight: savedSet.weight,
+      reps: savedSet.reps,
+      workoutExerciseId: exercise.id
     };
   }
 }

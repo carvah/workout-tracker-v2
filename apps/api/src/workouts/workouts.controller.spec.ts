@@ -144,4 +144,92 @@ describe('Workout sessions API', () => {
 
     await app.close();
   });
+
+  it('adds set to an existing exercise', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'workout-api-'));
+    createdTmpDirs.push(tempDir);
+    const dbPath = join(tempDir, 'sessions.sqlite');
+
+    const app = await createApp(dbPath);
+
+    const createSession = await request(app.getHttpServer())
+      .post('/workouts/sessions')
+      .send({ date: '2026-02-16T11:00:00.000Z', duration: 45, notes: 'Push day' })
+      .expect(201);
+
+    const addExercise = await request(app.getHttpServer())
+      .post(`/workouts/sessions/${createSession.body.id}/exercises`)
+      .send({ name: 'Overhead Press' })
+      .expect(201);
+
+    const addSet = await request(app.getHttpServer())
+      .post(`/workouts/sessions/exercises/${addExercise.body.id}/sets`)
+      .send({ weight: 40, reps: 8 })
+      .expect(201);
+
+    expect(addSet.body).toMatchObject({
+      id: expect.any(String),
+      weight: 40,
+      reps: 8,
+      workoutExerciseId: addExercise.body.id
+    });
+
+    const listSessions = await request(app.getHttpServer()).get('/workouts/sessions').expect(200);
+    expect(listSessions.body[0].exercises).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: addExercise.body.id,
+          sets: expect.arrayContaining([
+            expect.objectContaining({ id: addSet.body.id, weight: 40, reps: 8 })
+          ])
+        })
+      ])
+    );
+
+    await app.close();
+  });
+
+  it('returns 400 validation details for invalid set payload', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'workout-api-'));
+    createdTmpDirs.push(tempDir);
+    const dbPath = join(tempDir, 'sessions.sqlite');
+
+    const app = await createApp(dbPath);
+
+    const createSession = await request(app.getHttpServer())
+      .post('/workouts/sessions')
+      .send({ date: '2026-02-16T11:30:00.000Z', duration: 40, notes: 'Arms' })
+      .expect(201);
+
+    const addExercise = await request(app.getHttpServer())
+      .post(`/workouts/sessions/${createSession.body.id}/exercises`)
+      .send({ name: 'Bicep Curl' })
+      .expect(201);
+
+    const response = await request(app.getHttpServer())
+      .post(`/workouts/sessions/exercises/${addExercise.body.id}/sets`)
+      .send({ weight: -5, reps: 0 })
+      .expect(400);
+
+    expect(response.body.message).toEqual(
+      expect.arrayContaining(['weight must be greater than 0', 'reps must be at least 1'])
+    );
+
+    await app.close();
+  });
+
+  it('returns 404 when adding set to a missing exercise', async () => {
+    const tempDir = mkdtempSync(join(tmpdir(), 'workout-api-'));
+    createdTmpDirs.push(tempDir);
+    const dbPath = join(tempDir, 'sessions.sqlite');
+
+    const app = await createApp(dbPath);
+
+    await request(app.getHttpServer())
+      .post('/workouts/sessions/exercises/non-existent-exercise/sets')
+      .send({ weight: 50, reps: 5 })
+      .expect(404);
+
+    await app.close();
+  });
 });
