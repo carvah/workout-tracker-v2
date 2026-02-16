@@ -6,8 +6,10 @@ import { DataSource } from 'typeorm';
 import { ExerciseSetEntity } from '../workouts/entities/exercise-set.entity';
 import { WorkoutExerciseEntity } from '../workouts/entities/workout-exercise.entity';
 import { WorkoutSessionEntity } from '../workouts/entities/workout-session.entity';
+import { UserProfileEntity } from '../users/entities/user-profile.entity';
+import { BodyweightEntryEntity } from '../users/entities/bodyweight-entry.entity';
 
-const entities = [WorkoutSessionEntity, WorkoutExerciseEntity, ExerciseSetEntity];
+const entities = [WorkoutSessionEntity, WorkoutExerciseEntity, ExerciseSetEntity, UserProfileEntity, BodyweightEntryEntity];
 
 function createDataSource(databasePath: string) {
   return new DataSource({
@@ -43,6 +45,8 @@ describe('SQLite persistence schema', () => {
     expect(tables.some((table: { name: string }) => table.name === 'workout_session')).toBe(true);
     expect(tables.some((table: { name: string }) => table.name === 'workout_exercise')).toBe(true);
     expect(tables.some((table: { name: string }) => table.name === 'exercise_set')).toBe(true);
+    expect(tables.some((table: { name: string }) => table.name === 'user_profile')).toBe(true);
+    expect(tables.some((table: { name: string }) => table.name === 'bodyweight_entry')).toBe(true);
 
     const workoutRepository = firstDataSource.getRepository(WorkoutSessionEntity);
     const createdWorkout = workoutRepository.create({
