@@ -1,0 +1,21 @@
+# Progress Log
+Run: 26a098f6-2099-442c-89f0-a3a98859cf53
+Task: Continue setup and build the workout-tracker MVP
+Started: 2026-02-16 13:27 Europe/Lisbon
+
+## Codebase Patterns
+- Monorepo uses npm workspaces with apps under `apps/*` and root scripts orchestrating workspace tasks.
+- Root-level `npm run test` always runs `tests/workspace-scaffold.test.mjs` to validate scaffold expectations.
+- API runtime binding defaults are centralized in `apps/api/src/main.ts` via `API_HOST` / `API_PORT` constants.
+
+---
+
+## 2026-02-16 13:29 WET - US-001: Initialize monorepo structure for web and API apps
+- Implemented npm workspace monorepo scaffolding with root scripts for dev/build/test/typecheck.
+- Added React (Vite + TypeScript) app in `apps/web` with env-driven API base URL (`VITE_API_BASE_URL`).
+- Added NestJS API in `apps/api` with health endpoint and explicit default bind to `0.0.0.0:3000` (`API_HOST`, `API_PORT`).
+- Added scaffold validation tests in `tests/workspace-scaffold.test.mjs`, plus per-app baseline tests.
+- Updated README with setup, run, env vars, and quality-check instructions including LAN/Tailscale-friendly host binding.
+- Files changed: root `package.json`, `.gitignore`, `README.md`, `progress.txt`, `tests/workspace-scaffold.test.mjs`, all files under `apps/web/*`, all files under `apps/api/*`.
+- **Learnings:** Running `npm run dev` at root reliably starts both services via `concurrently`; app-level tests should exist in each workspace to avoid `vitest` “No test files found”.
+---

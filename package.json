@@ -1,0 +1,18 @@
+{
+  "name": "workout-tracker",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail --names web,api \"npm run dev -w @workout-tracker/web\" \"npm run dev -w @workout-tracker/api\"",
+    "build": "npm run build -ws",
+    "test": "npm run test:scaffold && npm run test -ws --if-present",
+    "test:scaffold": "node --test tests/workspace-scaffold.test.mjs",
+    "typecheck": "npm run typecheck -ws --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

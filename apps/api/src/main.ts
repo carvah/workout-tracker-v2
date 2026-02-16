@@ -1,0 +1,15 @@
+import 'reflect-metadata';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+
+export const API_HOST = process.env.API_HOST ?? '0.0.0.0';
+export const API_PORT = Number(process.env.API_PORT ?? 3000);
+
+export async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  await app.listen(API_PORT, API_HOST);
+}
+
+if (require.main === module) {
+  void bootstrap();
+}
