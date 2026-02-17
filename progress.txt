@@ -108,7 +108,28 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - All tests pass (18 API tests, 5 web tests, 3 scaffold tests)
 - Typecheck and build pass
 - Files changed: `apps/api/src/users/entities/*`, `apps/api/src/users/users.spec.ts`, `apps/api/src/database/database.module.ts`, `apps/api/src/database/database.spec.ts`
-## 2026-02-17 00:10 WET - Story 2.0: Database schema - Nutrition targets and food entries
+## 2026-02-17 00:42 WET - Story 3.0: Database schema: Training plans and workout templates
+- Created TrainingPlan entity with id, name, description, isActive, createdAt fields
+- Created PlanDay entity with id, planId, dayName, orderIndex fields
+- Created PlanDayExercise entity with id, planDayId, exerciseName, sets, reps, orderIndex fields
+- Added planDayId nullable field to WorkoutSession entity to link sessions to plan days
+- Configured TypeORM relations: TrainingPlan has OneToMany PlanDay (cascade), PlanDay has ManyToOne TrainingPlan (onDelete CASCADE)
+- Configured TypeORM relations: PlanDay has OneToMany PlanDayExercise (cascade), PlanDayExercise has ManyToOne PlanDay (onDelete CASCADE)
+- Configured TypeORM relation: WorkoutSession has ManyToOne PlanDay (nullable, onDelete SET NULL)
+- Updated DatabaseModule to include all 11 entities (3 workout + 2 user + 3 nutrition + 3 training)
+- Created comprehensive tests in `apps/api/src/training/training.spec.ts` covering:
+  - TrainingPlan CRUD with all fields including nullable description and default isActive
+  - PlanDay CRUD with orderIndex for sorting
+  - PlanDayExercise CRUD with flexible rep schemes (string format)
+  - Nested entity persistence (plan with days and exercises)
+  - WorkoutSession planDayId field (nullable and linked)
+  - Data persistence across DataSource restarts
+- Updated database.spec.ts to include training entities and verify all 11 tables are created
+- Updated existing tests (users.spec.ts) to include training entities in their DataSource configs
+- All tests pass (37 API tests, 5 web tests, 3 scaffold tests)
+- Typecheck and build pass
+- Files changed: `apps/api/src/training/entities/*`, `apps/api/src/training/training.spec.ts`, `apps/api/src/database/database.module.ts`, `apps/api/src/database/database.spec.ts`, `apps/api/src/workouts/entities/workout-session.entity.ts`
+
 - Created MealType enum: BREAKFAST, LUNCH, DINNER, SNACK
 - Created NutritionTarget entity with id, userId, calories, protein, carbs, fat, date fields
 - Created FoodItem entity with id, name, calories, protein, carbs, fat, servingSizeGrams, createdAt fields
