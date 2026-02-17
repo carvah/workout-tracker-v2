@@ -8,8 +8,11 @@ import { WorkoutExerciseEntity } from '../workouts/entities/workout-exercise.ent
 import { WorkoutSessionEntity } from '../workouts/entities/workout-session.entity';
 import { UserProfileEntity } from '../users/entities/user-profile.entity';
 import { BodyweightEntryEntity } from '../users/entities/bodyweight-entry.entity';
+import { NutritionTargetEntity } from '../nutrition/entities/nutrition-target.entity';
+import { FoodItemEntity } from '../nutrition/entities/food-item.entity';
+import { FoodLogEntryEntity } from '../nutrition/entities/food-log-entry.entity';
 
-const entities = [WorkoutSessionEntity, WorkoutExerciseEntity, ExerciseSetEntity, UserProfileEntity, BodyweightEntryEntity];
+const entities = [WorkoutSessionEntity, WorkoutExerciseEntity, ExerciseSetEntity, UserProfileEntity, BodyweightEntryEntity, NutritionTargetEntity, FoodItemEntity, FoodLogEntryEntity];
 
 function createDataSource(databasePath: string) {
   return new DataSource({
@@ -47,6 +50,9 @@ describe('SQLite persistence schema', () => {
     expect(tables.some((table: { name: string }) => table.name === 'exercise_set')).toBe(true);
     expect(tables.some((table: { name: string }) => table.name === 'user_profile')).toBe(true);
     expect(tables.some((table: { name: string }) => table.name === 'bodyweight_entry')).toBe(true);
+    expect(tables.some((table: { name: string }) => table.name === 'nutrition_target')).toBe(true);
+    expect(tables.some((table: { name: string }) => table.name === 'food_item')).toBe(true);
+    expect(tables.some((table: { name: string }) => table.name === 'food_log_entry')).toBe(true);
 
     const workoutRepository = firstDataSource.getRepository(WorkoutSessionEntity);
     const createdWorkout = workoutRepository.create({

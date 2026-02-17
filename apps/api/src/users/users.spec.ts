@@ -5,8 +5,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import { UserProfileEntity } from '../users/entities/user-profile.entity';
 import { BodyweightEntryEntity } from '../users/entities/bodyweight-entry.entity';
+import { NutritionTargetEntity } from '../nutrition/entities/nutrition-target.entity';
+import { FoodItemEntity } from '../nutrition/entities/food-item.entity';
+import { FoodLogEntryEntity } from '../nutrition/entities/food-log-entry.entity';
 
-const entities = [UserProfileEntity, BodyweightEntryEntity];
+const entities = [UserProfileEntity, BodyweightEntryEntity, NutritionTargetEntity, FoodItemEntity, FoodLogEntryEntity];
 
 function createDataSource(databasePath: string) {
   return new DataSource({
