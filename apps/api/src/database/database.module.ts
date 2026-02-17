@@ -11,6 +11,9 @@ import { BodyweightEntryEntity } from '../users/entities/bodyweight-entry.entity
 import { NutritionTargetEntity } from '../nutrition/entities/nutrition-target.entity';
 import { FoodItemEntity } from '../nutrition/entities/food-item.entity';
 import { FoodLogEntryEntity } from '../nutrition/entities/food-log-entry.entity';
+import { TrainingPlanEntity } from '../training/entities/training-plan.entity';
+import { PlanDayEntity } from '../training/entities/plan-day.entity';
+import { PlanDayExerciseEntity } from '../training/entities/plan-day-exercise.entity';
 
 const resolvedSqlitePath = SQLITE_DB_PATH;
 mkdirSync(dirname(resolvedSqlitePath), { recursive: true });
@@ -20,7 +23,12 @@ mkdirSync(dirname(resolvedSqlitePath), { recursive: true });
     TypeOrmModule.forRoot({
       type: 'sqlite',
       database: resolvedSqlitePath,
-      entities: [WorkoutSessionEntity, WorkoutExerciseEntity, ExerciseSetEntity, UserProfileEntity, BodyweightEntryEntity, NutritionTargetEntity, FoodItemEntity, FoodLogEntryEntity],
+      entities: [
+        WorkoutSessionEntity, WorkoutExerciseEntity, ExerciseSetEntity,
+        UserProfileEntity, BodyweightEntryEntity,
+        NutritionTargetEntity, FoodItemEntity, FoodLogEntryEntity,
+        TrainingPlanEntity, PlanDayEntity, PlanDayExerciseEntity
+      ],
       synchronize: true
     })
   ]

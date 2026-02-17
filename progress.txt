@@ -108,5 +108,27 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - All tests pass (18 API tests, 5 web tests, 3 scaffold tests)
 - Typecheck and build pass
 - Files changed: `apps/api/src/users/entities/*`, `apps/api/src/users/users.spec.ts`, `apps/api/src/database/database.module.ts`, `apps/api/src/database/database.spec.ts`
-- **Learnings:** TypeORM CreateDateColumn/UpdateDateColumn automatically manage timestamps; entity relations defined with cascade options prepare for automatic cleanup behavior
+## 2026-02-17 00:10 WET - Story 2.0: Database schema - Nutrition targets and food entries
+- Created MealType enum: BREAKFAST, LUNCH, DINNER, SNACK
+- Created NutritionTarget entity with id, userId, calories, protein, carbs, fat, date fields
+- Created FoodItem entity with id, name, calories, protein, carbs, fat, servingSizeGrams, createdAt fields
+- Created FoodLogEntry entity with id, userId, foodItemId, mealType, quantity, date fields
+- Configured TypeORM relations: UserProfile has OneToMany NutritionTarget and FoodLogEntry, NutritionTarget/FoodLogEntry have ManyToOne UserProfile with CASCADE delete
+- Configured relations: FoodItem has OneToMany FoodLogEntry, FoodLogEntry has ManyToOne FoodItem with CASCADE delete
+- Updated UserProfileEntity to include relations to new nutrition entities
+- Updated DatabaseModule to include all 8 entities (3 workout + 2 user + 3 nutrition)
+- Created comprehensive tests in `apps/api/src/nutrition/nutrition.spec.ts` covering:
+  - All 3 nutrition tables creation on sync
+  - Nutrition target persistence with all fields
+  - Food item persistence with all fields
+  - Food log entry linking user and food item
+  - All 4 meal types support
+  - Data persistence across restarts
+- Updated users.spec.ts and database.spec.ts to include nutrition entities in their DataSource configurations
+- Updated database.spec.ts to verify all 8 tables are created
+- All tests pass (24 API tests, 5 web tests, 3 scaffold tests)
+- Typecheck and build pass
+- Files changed: `apps/api/src/nutrition/entities/*`, `apps/api/src/nutrition/nutrition.spec.ts`, `apps/api/src/users/entities/user-profile.entity.ts`, `apps/api/src/users/users.spec.ts`, `apps/api/src/database/database.module.ts`, `apps/api/src/database/database.spec.ts`
+- **Learnings:** SQLite `date` columns return strings (YYYY-MM-DD format), not Date objects; when adding entity relations to existing entities, all test DataSources must be updated to include the complete entity set for TypeORM to resolve metadata correctly
 ---
+
