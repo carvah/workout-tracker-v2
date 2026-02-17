@@ -108,7 +108,22 @@ Started: 2026-02-16 13:27 Europe/Lisbon
 - All tests pass (18 API tests, 5 web tests, 3 scaffold tests)
 - Typecheck and build pass
 - Files changed: `apps/api/src/users/entities/*`, `apps/api/src/users/users.spec.ts`, `apps/api/src/database/database.module.ts`, `apps/api/src/database/database.spec.ts`
-## 2026-02-17 00:42 WET - Story 3.0: Database schema: Training plans and workout templates
+## 2026-02-17 01:15 WET - Story 4.0: API: User profile CRUD endpoints
+- Created UsersModule with controller, service, and DTOs for user profile management
+- Implemented POST /users/profile - creates or updates singleton profile (MVP: single user app)
+- Implemented GET /users/profile - returns current profile or empty object if none exists
+- Implemented POST /users/bodyweight - adds bodyweight entry (auto-creates profile if needed)
+- Implemented GET /users/bodyweight?limit=N - returns last N bodyweight entries sorted by date DESC
+- Created DTOs with class-validator validation for all endpoints
+- Created comprehensive integration tests for all endpoints (20 controller tests)
+- All validation tests pass (400 responses for invalid data)
+- All persistence tests pass including cross-restart persistence
+- Updated AppModule to include UsersModule
+- All 57 API tests pass, 5 web tests pass, 3 scaffold tests pass
+- Typecheck and build pass
+- Files changed: apps/api/src/users/*, apps/api/src/app.module.ts
+- **Learnings:** TypeORM's findOne() requires a where clause; use find({ take: 1 }) to get any single row
+---
 - Created TrainingPlan entity with id, name, description, isActive, createdAt fields
 - Created PlanDay entity with id, planId, dayName, orderIndex fields
 - Created PlanDayExercise entity with id, planDayId, exerciseName, sets, reps, orderIndex fields

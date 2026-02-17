@@ -8,6 +8,7 @@ import { BodyweightEntryEntity } from '../users/entities/bodyweight-entry.entity
 import { NutritionTargetEntity } from './entities/nutrition-target.entity';
 import { FoodItemEntity } from './entities/food-item.entity';
 import { FoodLogEntryEntity } from './entities/food-log-entry.entity';
+import { MealType } from './entities/meal-type.enum';
 
 const entities = [UserProfileEntity, BodyweightEntryEntity, NutritionTargetEntity, FoodItemEntity, FoodLogEntryEntity];
 
@@ -161,13 +162,13 @@ describe('Nutrition entities', () => {
     });
     await foodItemRepository.save(foodItem);
 
-    const foodLogEntry = foodLogRepository.create({
+    const foodLogEntry: FoodLogEntryEntity = foodLogRepository.create({
       userId: user.id,
       foodItemId: foodItem.id,
-      mealType: 'breakfast',
+      mealType: MealType.BREAKFAST,
       quantity: 2.5,
       date: new Date('2026-02-17')
-    });
+    } as any) as any;
     await foodLogRepository.save(foodLogEntry);
 
     const persistedEntry = await foodLogRepository.findOne({
@@ -177,7 +178,7 @@ describe('Nutrition entities', () => {
     expect(persistedEntry).not.toBeNull();
     expect(persistedEntry?.userId).toBe(user.id);
     expect(persistedEntry?.foodItemId).toBe(foodItem.id);
-    expect(persistedEntry?.mealType).toBe('breakfast');
+    expect(persistedEntry?.mealType).toBe(MealType.BREAKFAST);
     expect(persistedEntry?.quantity).toBe(2.5);
     expect(persistedEntry?.date).toBe('2026-02-17');
     expect(persistedEntry?.id).toBeTruthy();
@@ -215,8 +216,8 @@ describe('Nutrition entities', () => {
     });
     await foodItemRepository.save(foodItem);
 
-    const mealTypes: Array<'breakfast' | 'lunch' | 'dinner' | 'snack'> = ['breakfast', 'lunch', 'dinner', 'snack'];
-    const entries: FoodLogEntryEntity[] = [];
+    const mealTypes = [MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER, MealType.SNACK];
+    const entries: any[] = [];
 
     for (const mealType of mealTypes) {
       const entry = foodLogRepository.create({
@@ -225,18 +226,18 @@ describe('Nutrition entities', () => {
         mealType,
         quantity: 1,
         date: new Date('2026-02-17')
-      });
+      } as any);
       entries.push(entry);
     }
 
-    await foodLogRepository.save(entries);
+    await foodLogRepository.save(entries as any);
 
     const persistedEntries = await foodLogRepository.find({
       where: { userId: user.id }
     });
 
     expect(persistedEntries).toHaveLength(4);
-    expect(persistedEntries.map(e => e.mealType).sort()).toEqual(['breakfast', 'dinner', 'lunch', 'snack']);
+    expect(persistedEntries.map(e => e.mealType).sort()).toEqual([MealType.BREAKFAST, MealType.DINNER, MealType.LUNCH, MealType.SNACK]);
 
     await dataSource.destroy();
   });
@@ -286,10 +287,10 @@ describe('Nutrition entities', () => {
     const foodLogEntry = foodLogRepository.create({
       userId: user.id,
       foodItemId: foodItem.id,
-      mealType: 'snack',
+      mealType: MealType.SNACK,
       quantity: 1.5,
       date: new Date('2026-02-17')
-    });
+    } as any);
     await foodLogRepository.save(foodLogEntry);
 
     await firstDataSource.destroy();
@@ -318,7 +319,7 @@ describe('Nutrition entities', () => {
     expect(persistedFoodItem?.protein).toBe(10);
 
     expect(persistedFoodLog).not.toBeNull();
-    expect(persistedFoodLog?.mealType).toBe('snack');
+    expect(persistedFoodLog?.mealType).toBe(MealType.SNACK);
     expect(persistedFoodLog?.quantity).toBe(1.5);
 
     await secondDataSource.destroy();

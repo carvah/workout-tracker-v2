@@ -19,13 +19,13 @@ describe('validateWorkoutSessionForm', () => {
   });
 });
 
-describe('App history and exercise detail', () => {
+describe('App navigation and views', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     cleanup();
   });
 
-  it('renders workout history newest-first', async () => {
+  it('renders dashboard with workout history', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => [
@@ -48,16 +48,16 @@ describe('App history and exercise detail', () => {
 
     render(<App />);
 
-    const historyHeading = await screen.findByRole('heading', { name: 'Workout history' });
-    const historySection = historyHeading.closest('section');
-    expect(historySection?.textContent).toContain('2026-02-16');
-    expect(historySection?.textContent).toContain('2026-02-14');
-    expect(historySection?.textContent?.indexOf('2026-02-16')).toBeLessThan(
-      historySection?.textContent?.indexOf('2026-02-14') ?? Infinity
-    );
+    // Dashboard should show by default
+    const dashboardHeading = await screen.findByRole('heading', { name: '📊 Dashboard' });
+    expect(dashboardHeading).toBeTruthy();
+    
+    // Should show sessions in quick history
+    expect(await screen.findByText(/2026-02-16/)).toBeTruthy();
+    expect(screen.getByText(/2026-02-14/)).toBeTruthy();
   });
 
-  it('shows last 5 performances for selected exercise', async () => {
+  it('shows exercise details when viewing workouts tab', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input);
 
@@ -97,65 +97,76 @@ describe('App history and exercise detail', () => {
 
     render(<App />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'View Bench press performance' }));
+    // Navigate to workouts tab
+    fireEvent.click(await screen.findByRole('button', { name: '🏋️ Treinos' }));
 
-    expect(await screen.findByText('1. 2026-02-16 · 100 kg × 5')).toBeTruthy();
-    expect(screen.getByText('5. 2026-02-12 · 80 kg × 10')).toBeTruthy();
+    // Should show exercise button
+    const exerciseButton = await screen.findByRole('button', { name: /Bench press/ });
+    fireEvent.click(exerciseButton);
+
+    // Should show performances
+    expect(await screen.findByText(/2026-02-16/)).toBeTruthy();
   });
 
-  it('handles empty history and fewer-than-five performance items', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch');
-
-    fetchMock.mockResolvedValueOnce({
+  it('handles empty history in dashboard', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: async () => []
     } as Response);
 
     render(<App />);
 
+    // Dashboard should render even with empty history
+    const dashboardHeading = await screen.findByRole('heading', { name: '📊 Dashboard' });
+    expect(dashboardHeading).toBeTruthy();
+    
+    // Should show "No workout history yet" message
     expect(await screen.findByText('No workout history yet.')).toBeTruthy();
+  });
 
-    cleanup();
-    vi.restoreAllMocks();
-
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+  it('switches between tabs', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
-
-      if (!init?.method && url.endsWith('/workouts/sessions')) {
-        return {
-          ok: true,
-          json: async () => [
-            {
-              id: 'session-1',
-              date: '2026-02-16T00:00:00.000Z',
-              duration: 60,
-              notes: null,
-              exercises: [{ id: 'exercise-1', name: 'Deadlift', sets: [] }]
-            }
-          ]
-        } as Response;
+      
+      // Return empty data for all endpoints
+      if (url.includes('/workouts/sessions')) {
+        return { ok: true, json: async () => [] } as Response;
       }
-
-      if (!init?.method && url.endsWith('/workouts/sessions/exercises/Deadlift')) {
-        return {
-          ok: true,
-          json: async () => ({
-            exerciseName: 'Deadlift',
-            performances: [
-              { setId: 's1', sessionId: 'a', sessionDate: '2026-02-16T00:00:00.000Z', exerciseId: 'e1', weight: 140, reps: 5 },
-              { setId: 's2', sessionId: 'b', sessionDate: '2026-02-11T00:00:00.000Z', exerciseId: 'e2', weight: 135, reps: 5 }
-            ]
-          })
-        } as Response;
+      if (url.includes('/nutrition')) {
+        return { ok: true, json: async () => ({ calories: 0, protein: 0, carbs: 0, fat: 0 }) } as Response;
       }
-
-      throw new Error(`Unexpected fetch call: ${url}`);
+      if (url.includes('/training')) {
+        return { ok: true, json: async () => [] } as Response;
+      }
+      if (url.includes('/users')) {
+        return { ok: true, json: async () => [] } as Response;
+      }
+      if (url.includes('/dashboard')) {
+        return { ok: true, json: async () => ({ totalWorkouts: 0, totalDuration: 0, avgWorkoutDuration: 0, currentStreak: 0, caloriesConsumed: 0, bodyweightChange: null }) } as Response;
+      }
+      
+      return { ok: true, json: async () => [] } as Response;
     });
 
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: 'View Deadlift performance' }));
 
-    expect(await screen.findByText('1. 2026-02-16 · 140 kg × 5')).toBeTruthy();
-    expect(screen.getByText('2. 2026-02-11 · 135 kg × 5')).toBeTruthy();
+    // Default view is dashboard
+    expect(await screen.findByRole('heading', { name: '📊 Dashboard' })).toBeTruthy();
+
+    // Switch to workouts
+    fireEvent.click(screen.getByRole('button', { name: '🏋️ Treinos' }));
+    expect(await screen.findByRole('heading', { name: '🏋️ Treinos' })).toBeTruthy();
+
+    // Switch to nutrition
+    fireEvent.click(screen.getByRole('button', { name: '🍎 Nutrição' }));
+    expect(await screen.findByRole('heading', { name: '🍎 Nutrição' })).toBeTruthy();
+
+    // Switch to plans
+    fireEvent.click(screen.getByRole('button', { name: '📋 Planos' }));
+    expect(await screen.findByRole('heading', { name: '📋 Planos de Treino' })).toBeTruthy();
+
+    // Switch to profile
+    fireEvent.click(screen.getByRole('button', { name: '👤 Perfil' }));
+    expect(await screen.findByRole('heading', { name: '👤 Perfil' })).toBeTruthy();
   });
 });

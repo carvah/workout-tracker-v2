@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { BeforeInsert, Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { UserProfileEntity } from '../../users/entities/user-profile.entity';
 import { FoodItemEntity } from './food-item.entity';
-import { MealType } from './meal-type';
+import { MealType } from './meal-type.enum';
 
 @Entity({ name: 'food_log_entry' })
 export class FoodLogEntryEntity {
